@@ -43,7 +43,9 @@ function onConn(c, au) {
       p.state = 'queue'; lobbyInfo(mm.lobbyOf(p.id));
     } else if (o.t === 'leave' && p.state === 'queue') {
       var l = mm.lobbyOf(p.id); mm.leave(p.id); p.state = 'menu'; send(p, { t: 'left' }); if (l) lobbyInfo(mm.lobbies().filter(function (x) { return x.id === l.id; })[0]);
-    } else if (o.t === 'input' && p.battle && battles[p.battle]) { battles[p.battle].input(p.id, o); }
+    } else if (o.t === 'queue' && p.battle) { send(p, { t: 'busy' });
+    } else if (o.t === 'quit' && p.battle && battles[p.battle] && !p.left) { battles[p.battle].drop(p.id); p.left = true; // вышел из боя: танк играет бот, итог придёт в конце боя
+    } else if (o.t === 'input' && p.battle && battles[p.battle] && !p.left) { battles[p.battle].input(p.id, o); }
   });
   c.on('close', function () {
     var l = mm.lobbyOf(p.id); if (p.state === 'queue') { mm.leave(p.id); if (l) lobbyInfo(mm.lobbies().filter(function (x) { return x.id === l.id; })[0]); }
@@ -75,10 +77,10 @@ setInterval(function () {
     acc -= Core.STEP;
     Object.keys(battles).forEach(function (id) {
       var bt = battles[id]; bt.step(Core.STEP);
-      bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id) send(p, bt.snapshot(pid)); });
+      bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id && !p.left) send(p, bt.snapshot(pid)); });
       bt.flush();
       if (bt.result) {
-        bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id) { var rw = reward(bt, pid); if (p.acct) Acc.credit(p.acct, rw.xp, rw.silver); send(p, { t: 'end', win: bt.result.win, why: bt.result.why, stats: null, reward: rw }); p.state = 'menu'; p.battle = null; } });
+        bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id) { var rw = reward(bt, pid); if (p.acct) Acc.credit(p.acct, rw.xp, rw.silver); send(p, { t: 'end', win: bt.result.win, why: bt.result.why, stats: null, reward: rw }); p.state = 'menu'; p.battle = null; p.left = false; } });
         delete battles[id]; console.log('бой окончен', id, JSON.stringify(bt.result));
       }
     });
