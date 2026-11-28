@@ -1,0 +1,9 @@
+{
+  "name": "tanks-online-x",
+  "version": "1.0.0",
+  "description": "Tanks Online X — браузерная танковая игра",
+  "private": true,
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}

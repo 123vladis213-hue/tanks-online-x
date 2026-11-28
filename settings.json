@@ -1,0 +1,39 @@
+{
+ "teamSize": 7,
+ "joinWindowSec": 15,
+ "countdownSec": 5,
+ "tierSpread": 1,
+ "classWeight": {
+  "light": 1,
+  "medium": 2,
+  "heavy": 4
+ },
+ "botPool": {
+  "1": [
+   {
+    "id": "vickers",
+    "cls": "light"
+   },
+   {
+    "id": "t26",
+    "cls": "light"
+   }
+  ],
+  "2": [
+   {
+    "id": "aec",
+    "cls": "light"
+   }
+  ]
+ },
+ "rewards": {
+  "killXp": 100,
+  "killSilver": 120,
+  "dmgXp": 0.5,
+  "dmgSilver": 0.8,
+  "winXp": 200,
+  "winSilver": 300,
+  "lossXp": 0,
+  "lossSilver": 0
+ }
+}
