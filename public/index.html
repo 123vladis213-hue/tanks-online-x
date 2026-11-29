@@ -1653,8 +1653,12 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
   (function () {
     try {
       if (typeof fetch !== 'function' || typeof location === 'undefined' || !/^https?:$/.test(location.protocol) || /claude\.ai|claudeusercontent/.test(location.host)) return;
-      var ac = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(function () { if (ac) ac.abort(); }, 2500);
-      fetch('/health', ac ? { signal: ac.signal } : {}).then(function (r) { return r.text(); }).then(function (t) { clearTimeout(to); NET.avail = t.trim() === 'ok'; if (NET.avail) { accUi(); accInit(); } }).catch(function () {});
+      accUi(); accForm('', true); /* на нашем сервере ангар закрыт, пока не войдёшь */
+      var chk = function (n) {
+        var ac = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(function () { if (ac) ac.abort(); }, 8000);
+        fetch('/health', ac ? { signal: ac.signal } : {}).then(function (r) { return r.text(); }).then(function (t) { clearTimeout(to); NET.avail = t.trim() === 'ok'; if (NET.avail) { accUi(); accInit(); } else if (n < 4) setTimeout(function () { chk(n + 1); }, 1500); }).catch(function () { clearTimeout(to); if (n < 4) setTimeout(function () { chk(n + 1); }, 1500); });
+      };
+      chk(1);
     } catch (e) {}
   })();
   function netOv(html) {
