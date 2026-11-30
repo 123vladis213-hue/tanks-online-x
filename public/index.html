@@ -300,7 +300,7 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
       acBtn.textContent = ACCT.on ? '👤 ' + ACCT.name : 'Войти';
     } catch (e) {}
   }
-  var BUILD = 'версия v80 · 29.11 13:05';
+  var BUILD = 'версия v82 · 30.11 18:50';
   function accForm(err, lock) {
     if (!acEl) accUi(); if (!acEl) return; ACCT.lock = !!lock || (ACCT.lock && !ACCT.on);
     var st = 'display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:11px;font:600 16px sans-serif;border-radius:8px;border:1px solid #556;background:#0f1418;color:#fff', bt = 'padding:11px;font:700 15px sans-serif;color:#fff;border:0;border-radius:10px;flex:1';
@@ -982,18 +982,19 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
     if (on) { scene.background = angBg; scene.fog = angFog; hemi.color.set(0xb4c2d8); hemi.groundColor.set(0x2e2c24); hemi.intensity = 0.55; sun.color.set(0xffe6c4); sun.intensity = 0.95; sc.left = -14; sc.right = 14; sc.top = 14; sc.bottom = -14; }
     else { scene.background = sky; scene.fog = battleFog; hemi.color.set(0xffffff); hemi.groundColor.set(0x6a6a50); hemi.intensity = 0.9; sun.color.set(0xffffff); sun.intensity = 1.2; sc.left = -20; sc.right = 20; sc.top = 20; sc.bottom = -20; }
     if (!on) camera.clearViewOffset();
-    sc.updateProjectionMatrix();
+    sc.updateProjectionMatrix(); resize();
   }
   function clearShow() { if (GL.show) { scene.remove(GL.show.root); GL.show = null; GL.id = null; } }
   function setupShow() {
     var id = prog.owned[prog.sel] ? prog.sel : 'vickers'; if (GL.show && GL.id === id) return;
     clearShow();
-    var t = buildTank(id, 'd', true); t.x = GL.ax; t.z = GL.az; t.th = -Math.PI / 2; t.phi = 0; t.recoil = 0; poseTank(t); t.root.position.y = GL.gy; scene.add(t.root);
+    var t = buildTank(id, 'd', true); t.x = GL.ax; t.z = GL.az; t.th = -Math.PI / 2; t.phi = 0; t.recoil = 0; var roKeep = rudOn; rudOn = false; poseTank(t); rudOn = roKeep; t.root.position.y = GL.gy; scene.add(t.root);
     GL.show = t; GL.id = id; GL.yaw = Math.PI + 0.55; GL.pitch = 0.2; GL.tgt.set(t.x, VEH[id].h * 0.4, t.z);
     var asp = Math.max(0.3, stage.clientWidth / Math.max(1, stage.clientHeight)), L = id === 'aec' ? 8 : id === 't26' ? 7.5 : (VEH[id].len || 6.5);
     GL.dist = clamp(Math.max(L / (0.73 * asp), 5 / 0.73), 8, 17);
   }
   function garageFrame() {
+    var aw = stage.clientWidth, ah = stage.clientHeight; if (aw && ah && Math.abs(camera.aspect - aw / ah) > 0.001) resize();
     var d = GL.dist, cp = Math.cos(GL.pitch);
     camera.position.set(GL.tgt.x + Math.sin(GL.yaw) * cp * d, GL.tgt.y + Math.sin(GL.pitch) * d, GL.tgt.z + Math.cos(GL.yaw) * cp * d);
     var vw = stage.clientWidth, vh2 = stage.clientHeight; camera.setViewOffset(vw, vh2, 0, Math.round(vh2 * (vw / vh2 < 0.8 ? 0.17 : 0.07)), vw, vh2);
