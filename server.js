@@ -80,7 +80,7 @@ setInterval(function () {
       bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id && !p.left) send(p, bt.snapshot(pid)); });
       bt.flush();
       if (bt.result) {
-        bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id) { var rw = reward(bt, pid); if (p.acct) Acc.credit(p.acct, rw.xp, rw.silver); send(p, { t: 'end', win: bt.result.win, why: bt.result.why, stats: null, reward: rw }); p.state = 'menu'; p.battle = null; p.left = false; } });
+        bt.humans.forEach(function (pid) { var p = players[pid]; if (p && p.battle === id) { var rw = reward(bt, pid); if (p.acct) Acc.credit(p.acct, rw.xp, rw.silver); send(p, { t: 'end', win: bt.result.win, why: bt.result.why, stats: null, reward: rw, table: bt.tanks.map(function (x) { return { n: x.n, name: x.name, team: x.team, tank: x.slot.tank, kills: x.kills || 0, dmg: Math.round(x.dmg || 0), recv: Math.round(x.recv || 0), me: x.human === pid }; }) }); p.state = 'menu'; p.battle = null; p.left = false; } });
         delete battles[id]; console.log('бой окончен', id, JSON.stringify(bt.result));
       }
     });

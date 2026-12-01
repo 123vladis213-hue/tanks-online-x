@@ -211,7 +211,7 @@ P.armorCheck = function (tt, s, gy) {
   return { ok: ok, mul: ok ? clamp(0.7 + 0.6 * (pen / need - 1), 0.7, 1.3) * (0.88 + Math.random() * 0.24) : 1 };
 };
 P.damage = function (t, dmg, by) {
-  if (t.dead) return; t.hp -= dmg; if (by && by.team !== t.team) by.dmg += dmg;
+  if (t.dead) return; t.hp -= dmg; t.recv = (t.recv || 0) + dmg; if (by && by.team !== t.team) by.dmg += dmg;
   if (t.hp <= 0) { t.hp = 0; t.dead = true; t.vl = t.vr = t.v = 0; if (by && by.team !== t.team) by.kills++; this.ev({ k: 'kill', n: t.n, by: by ? by.n : -1, x: t.x, z: t.z }); }
 };
 P.stepShells = function (dt) {

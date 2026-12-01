@@ -300,7 +300,7 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
       acBtn.textContent = ACCT.on ? '👤 ' + ACCT.name : 'Войти';
     } catch (e) {}
   }
-  var BUILD = 'версия v82 · 30.11 18:50';
+  var BUILD = 'версия v83 · 01.12 14:40';
   function accForm(err, lock) {
     if (!acEl) accUi(); if (!acEl) return; ACCT.lock = !!lock || (ACCT.lock && !ACCT.on);
     var st = 'display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:11px;font:600 16px sans-serif;border-radius:8px;border:1px solid #556;background:#0f1418;color:#fff', bt = 'padding:11px;font:700 15px sans-serif;color:#fff;border:0;border-radius:10px;flex:1';
@@ -1179,7 +1179,7 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
   function endGame(win) {
     if (win && !run.srv) { run.xp += 200; run.silver += 300; }
     prog.xp += run.xp; prog.silver += run.silver; save();
-    lastRun = { left: !!run.left, dead: !!run.dead, dmg: run.dmg || 0, assist: run.assist || 0, why: rudOn ? rudWhy : '', win: win, kills: run.kills, rams: run.rams, xp: run.xp, silver: run.silver };
+    lastRun = { table: run.table || null, draw: !!run.draw, team: NET.team, left: !!run.left, dead: !!run.dead, dmg: run.dmg || 0, assist: run.assist || 0, why: rudOn ? rudWhy : '', win: win, kills: run.kills, rams: run.rams, xp: run.xp, silver: run.silver };
     stopEngine(); if (!run.left) play(win ? 'game_win' : 'game_over', { gain: 0.9 });
     tab = 'hangar'; showGarage(); try { showResult(); } catch (e) {}
   }
@@ -1187,19 +1187,38 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
   var resEl = document.createElement('div'); if (!resEl.style) resEl.style = {}; if (!resEl.addEventListener) resEl.addEventListener = function () {};
   resEl.style.cssText = 'position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62)';
   stage.appendChild(resEl);
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function showResult() {
     var r = lastRun; if (!r) return;
-    var row = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:24px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.1)"><span style="opacity:.75">' + a + '</span><b>' + b + '</b></div>'; };
-    var vn = (VEH[prog.sel] || {}).name || '';
-    resEl.innerHTML = '<div style="min-width:280px;max-width:90%;padding:16px 20px;background:#1b2128;border:2px solid ' + (r.left ? '#8a949c' : r.win ? '#9cc55a' : '#c0453a') + ';border-radius:14px;font:600 15px sans-serif;color:#fff">'
-      + '<div style="font:700 22px sans-serif;text-align:center;color:' + (r.left ? '#cfd6dc' : r.win ? '#b7e36f' : '#ff8a7a') + '">' + (r.left ? (r.dead ? 'Танк уничтожен' : 'Вы вышли из боя') : r.win ? 'Победа' : 'Поражение') + '</div>'
-      + '<div style="text-align:center;opacity:.7;font-size:13px;margin-bottom:8px">' + (r.why || '') + (vn ? ' · ' + vn : '') + '</div>'
-      + row('Уничтожено', r.kills + (r.rams ? ' (тараном ' + r.rams + ')' : '')) + row('Нанесено урона', fmt(Math.round(r.dmg || 0))) + row('Помощь команде', fmt(Math.round(r.assist || 0)))
-      + row('Опыт', '+' + fmt(r.xp)) + row('Серебро', '+' + fmt(r.silver))
-      + '<button data-r="ok" style="margin-top:12px;width:100%;padding:11px;font:700 16px sans-serif;color:#fff;background:#3f7d2a;border:0;border-radius:10px">Продолжить</button></div>';
+    var mine = (ACCT && ACCT.name) || 'Вы', T = r.table;
+    if (!T) T = [{ name: mine, team: 'a', tank: prog.sel, kills: r.kills, dmg: r.dmg || 0, recv: 0, me: true }];
+    var srt = T.slice().sort(function (x, y) { return (y.dmg - x.dmg) || (y.kills - x.kills); }), rk = function (x) { return srt.indexOf(x) + 1; };
+    var me = T.filter(function (x) { return x.me; })[0] || T[0], tm = r.team || me.team || 'a';
+    var tab2 = r.tab || 'a', list = T.filter(function (x) { return tab2 === 'a' ? x.team === tm : x.team !== tm; }).sort(function (x, y) { return rk(x) - rk(y); });
+    var ttl = r.left && !r.table ? (r.dead ? 'ТАНК УНИЧТОЖЕН' : 'ВЫ ВЫШЛИ ИЗ БОЯ') : r.draw ? 'НИЧЬЯ' : r.win ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
+    var col = r.left && !r.table ? '#cfd6dc' : r.draw ? '#e2cf7a' : r.win ? '#b7e36f' : '#ff8a7a';
+    var vn = function (id) { return (VEH[id] || {}).name || id || ''; };
+    var sr = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:14px;padding:2px 0"><span style="opacity:.8">' + a + '</span><b>' + b + '</b></div>'; };
+    var box = 'flex:1 1 280px;min-width:0;padding:10px 14px;background:rgba(10,14,18,.78);border:1px solid rgba(255,255,255,.22);border-radius:10px';
+    var tdc = 'color:#fff;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap;';
+    var rows = list.map(function (x) {
+      return '<tr style="' + (x.me ? 'background:rgba(255,255,255,.14);' : '') + '"><td style="' + tdc + 'text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:130px;color:' + (x.me ? '#fff' : '#d9c58a') + '">' + esc(x.name) + '</td><td style="' + tdc + '">' + x.kills + '</td><td style="' + tdc + '">' + fmt(x.dmg) + '</td><td style="' + tdc + 'overflow:hidden;text-overflow:ellipsis;max-width:110px">' + esc(vn(x.tank)) + '</td><td style="' + tdc + '">' + rk(x) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" style="' + tdc + 'opacity:.6">Нет данных</td></tr>';
+    var tb = function (id, l) { return '<button data-r="' + id + '" style="padding:6px 14px;font:700 13px sans-serif;color:' + (tab2 === (id === 'ta' ? 'a' : 'e') ? '#fff' : '#9aa3aa') + ';background:' + (tab2 === (id === 'ta' ? 'a' : 'e') ? '#37424d' : '#232a31') + ';border:1px solid rgba(255,255,255,.2);border-bottom:0;border-radius:8px 8px 0 0">' + l + '</button>'; };
+    resEl.innerHTML = '<div style="width:min(780px,96%);max-height:96%;overflow:auto;padding:12px 14px;background:linear-gradient(#232b2a,#161a1d);border:2px solid #4a5a3e;border-radius:14px;font:600 14px sans-serif;color:#fff;box-sizing:border-box">'
+      + '<div style="text-align:center;font:800 28px sans-serif;letter-spacing:2px;color:' + col + ';text-shadow:0 2px 6px #000">' + ttl + '</div>'
+      + '<div style="text-align:center;font:700 18px sans-serif">' + esc(mine) + ' · ' + esc(vn(me.tank || prog.sel)) + '</div>'
+      + '<div style="text-align:center;opacity:.75;font-size:13px;margin:2px 0 10px">' + esc(r.why || 'Встречный бой') + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:10px">'
+      + '<div style="' + box + '">' + sr('Рейтинг в бою', rk(me) + ' из ' + T.length) + sr('Уничтожено', me.kills + (r.rams ? ' (тараном ' + r.rams + ')' : '')) + sr('Урона нанесено', fmt(me.dmg)) + sr('Урона получено', fmt(me.recv || 0)) + (r.assist ? sr('Помощь команде', fmt(Math.round(r.assist))) : '') + '</div>'
+      + '<div style="' + box + '">' + sr('Опыт', '+' + fmt(r.xp)) + sr('Серебро', '<img alt="" src="' + UI.silver + '" style="height:1.1em;vertical-align:-2px"> +' + fmt(r.silver)) + sr('Ремонт', '0') + '<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:4px;padding-top:4px">' + sr('ИТОГО', '<img alt="" src="' + UI.silver + '" style="height:1.1em;vertical-align:-2px"> +' + fmt(r.silver)) + '</div></div>'
+      + '</div>'
+      + '<div style="margin-top:10px;display:flex;gap:4px">' + tb('ta', 'Союзники') + tb('te', 'Противники') + '</div>'
+      + '<div style="overflow-x:auto;background:rgba(10,14,18,.78);border:1px solid rgba(255,255,255,.2)"><table style="color:#fff;width:100%;border-collapse:collapse;font:600 13px sans-serif;text-align:center"><tr style="color:#9aa3aa;font-size:12px"><th style="padding:5px 6px;text-align:left">Игрок</th><th>Уничтожено</th><th>Урон</th><th>Танк</th><th>Рейтинг</th></tr>' + rows + '</table></div>'
+      + '<button data-r="ok" style="margin:12px auto 0;display:block;min-width:200px;padding:11px 24px;font:800 17px sans-serif;color:#fff;background:linear-gradient(#f0a030,#c06a10);border:1px solid #ffcf70;border-radius:10px;text-shadow:0 1px 2px #000">В ангар</button></div>';
     resEl.style.display = 'flex';
   }
-  resEl.addEventListener('click', function (e) { e.stopPropagation(); if (e.target && e.target.getAttribute && e.target.getAttribute('data-r') === 'ok') resEl.style.display = 'none'; });
+  resEl.addEventListener('click', function (e) { e.stopPropagation(); var d = e.target && e.target.getAttribute && e.target.getAttribute('data-r'); if (d === 'ok') resEl.style.display = 'none'; else if (d === 'ta' || d === 'te') { if (lastRun) { lastRun.tab = d === 'ta' ? 'a' : 'e'; showResult(); } } });
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { resEl.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
 
   var paused = false, menuEl = document.createElement('div'), exitBtn = document.createElement('button');
@@ -1730,7 +1749,7 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
   }
   function bgEnd(m) {
     NET.bg = false; var st = m.reward || { dmg: 0, kills: 0, xp: 0, silver: 0 };
-    run = { kills: st.kills, xp: st.xp, silver: st.silver, rams: 0, dmg: st.dmg, assist: 0, srv: true };
+    run = { kills: st.kills, xp: st.xp, silver: st.silver, rams: 0, dmg: st.dmg, assist: 0, srv: true, table: m.table, draw: m.win == null, left: false };
     rudWhy = (m.win === NET.team ? 'Победа: ' : m.win ? 'Поражение: ' : '') + m.why;
     if (state === 'play') return; endGame(m.win === NET.team);
   }
@@ -1819,7 +1838,7 @@ body{padding:0!important}body>header,body>.row{display:none!important}#stage{bor
     }
     if (NET.endAt && now > NET.endAt) {
       var r = NET.res; NET.on = false; NET.endAt = 0; var st = r.reward || { dmg: 0, kills: 0, xp: 0, silver: 0 };
-      run.kills = st.kills; run.dmg = st.dmg; run.xp = st.xp; run.silver = st.silver; run.srv = true; rudWhy = (r.win === NET.team ? 'Победа: ' : r.win ? 'Поражение: ' : '') + r.why;
+      run.kills = st.kills; run.dmg = st.dmg; run.xp = st.xp; run.silver = st.silver; run.srv = true; run.table = r.table; run.draw = r.win == null; rudWhy = (r.win === NET.team ? 'Победа: ' : r.win ? 'Поражение: ' : '') + r.why;
       endGame(r.win === NET.team);
     }
   }
